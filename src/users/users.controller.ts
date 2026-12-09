@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { UserRole } from './enums/user-role.enum';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Users & Auth')
 @Controller('users')
@@ -25,24 +26,28 @@ export class UsersController {
     constructor(private readonly usersService: UsersService) { }
 
     @Post('signup')
+    @Throttle({ default: { ttl: 60_000, limit: 5 } })
     @ApiOperation({ summary: 'إنشاء حساب مستخدم جديد' })
     signup(@Body() signUpDto: SignUpDto) {
         return this.usersService.signup(signUpDto);
     }
 
     @Post('signin')
+    @Throttle({ default: { ttl: 60_000, limit: 5 } })
     @ApiOperation({ summary: 'تسجيل الدخول والحصول على Access Token' })
     signin(@Body() signInDto: SignInDto) {
         return this.usersService.signin(signInDto);
     }
 
     @Post('forgot-password')
+    @Throttle({ default: { ttl: 60_000, limit: 3 } })
     @ApiOperation({ summary: 'طلب رابط إعادة تعيين كلمة المرور' })
     forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
         return this.usersService.forgotPassword(forgotPasswordDto);
     }
 
     @Post('reset-password')
+    @Throttle({ default: { ttl: 60_000, limit: 5 } })
     @ApiOperation({ summary: 'إعادة تعيين كلمة المرور باستخدام الرمز' })
     resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
         return this.usersService.resetPassword(resetPasswordDto);

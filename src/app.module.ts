@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { envValidationSchema } from './config/env.validation';
 import { UsersModule } from './users/users.module';
 import { ProjectsModule } from './projects/projects.module';
@@ -13,8 +15,14 @@ import { TasksModule } from './tasks/tasks.module';
       envFilePath: '.env',
       validationSchema: envValidationSchema,
     }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000, // 60 ثانية بالمللي ثانية
+        limit: 60,   // 60 طلب كحد أقصى افتراضي
+      },
+    ]),
     TypeOrmModule.forRootAsync({
-      imports: [ConfigModule, UsersModule, ProjectsModule, TasksModule],
+      imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
@@ -27,6 +35,15 @@ import { TasksModule } from './tasks/tasks.module';
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
       }),
     }),
+    UsersModule,
+    ProjectsModule,
+    TasksModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule { }
